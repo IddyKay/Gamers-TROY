@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Realm of Aethelgard - RPG Adventure</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Cinzel:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0a0f;
+            color: #e0e0e0;
+            font-family: 'Cinzel', serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        
+        #gameContainer {
+            display: flex;
+            gap: 10px;
+            background: #1a1a2e;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 50px rgba(0, 150, 255, 0.3);
+        }
+        
+        #canvasContainer {
+            position: relative;
+        }
+        
+        canvas {
+            border: 3px solid #4a4a6a;
+            border-radius: 5px;
+            cursor: crosshair;
+        }
+        
+        #ui {
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .panel {
+            background: #16213e;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        
+        .panel h3 {
+            color: #e94560;
+            margin-bottom: 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        #stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .stat {
+            background: #0f3460;
+            padding: 8px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 10px;
+            color: #888;
+            text-transform: uppercase;
+        }
+        
+        .stat-value {
+            font-size: 18px;
+            color: #fff;
+            font-weight: bold;
+        }
+        
+        .bar-container {
+            margin-top: 5px;
+        }
+        
+        .bar {
+            height: 20px;
+            background: #0a0a0f;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .bar-fill {
+            height: 100%;
+            transition: width 0.3s;
+            position: relative;
+        }
+        
+        .hp-fill { background: linear-gradient(90deg, #e94560, #ff6b6b); }
+        .xp-fill { background: linear-gradient(90deg, #4ecca3, #7ee8fa); }
+        .mp-fill { background: linear-gradient(90deg, #5d69be, #8b9dc3); }
+        
+        .bar-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 11px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #000;
+        }
+        
+        #inventory {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+        }
+        
+        .inv-slot {
+            aspect-ratio: 1;
+            background: #0f3460;
+            border: 2px solid #4a4a6a;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 20px;
+            position: relative;
+        }
+        
+        .inv-slot:hover {
+            border-color: #e94560;
+            transform: scale(1.1);
+        }
+        
+        .inv-slot.selected {
+            border-color: #4ecca3;
+            box-shadow: 0 0 10px #4ecca3;
+        }
+        
+        .item-count {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            font-size: 10px;
+            background: #e94560;
+            color: #fff;
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+        
+        #questLog {
+            max-height: 150px;
+            overflow-y: auto;
+            font-size: 12px;
+        }
+        
+        .quest {
+            background: #0f3460;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            border-left: 3px solid #e94560;
+        }
+        
+        .quest.completed {
+            border-left-color: #4ecca3;
+            opacity: 0.7;
+        }
+        
+        .quest-title {
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+        
+        .quest-desc {
+            color: #aaa;
+            font-size: 11px;
+        }
+        
+        #dialogue {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            background: rgba(22, 33, 62, 0.95);
+            border: 2px solid #e94560;
+            border-radius: 10px;
+            padding: 20px;
+            display: none;
+            z-index: 100;
+        }
+        
+        #dialogue.active {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(100px); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+        
+        .dialogue-speaker {
+            color: #e94560;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .dialogue-text {
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        
+        .dialogue-options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .dialogue-btn {
+            background: #0f3460;
+            border: 1px solid #4a4a6a;
+            color: #fff;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Cinzel', serif;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        
+        .dialogue-btn:hover {
+            background: #e94560;
+            border-color: #e94560;
+        }
+        
+        #crafting {
+            display: none;
+        }
+        
+        #crafting.active {
+            display: block;
+        }
+        
+        .craft-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .craft-item {
+            background: #0f3460;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        
+        .craft-item:hover {
+            background: #1a4a7a;
+        }
+        
+        .craft-item.can-craft {
+            border: 1px solid #4ecca3;
+        }
+        
+        #minimap {
+            width: 150px;
+            height: 150px;
+            background: #0a0a0f;
+            border-radius: 50%;
+            border: 3px solid #4a4a6a;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #minimapCanvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .controls-hint {
+            font-size: 10px;
+            color: #666;
+            text-align: center;
+            margin-top: 10px;
+            line-height: 1.8;
+        }
+        
+        .controls-hint span {
+            background: #0f3460;
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: #fff;
+        }
+        
+        #messageLog {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 300px;
+            pointer-events: none;
+        }
+        
+        .message {
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            padding: 8px 12px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            font-size: 12px;
+            animation: fadeIn 0.3s, fadeOut 0.3s 4s forwards;
+            border-left: 3px solid #4ecca3;
+        }
+        
+        .message.error { border-left-color: #e94560; }
+        .message.loot { border-left-color: #ffd700; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        @keyframes fadeOut {
+            to { opacity: 0; transform: translateY(-20px); }
+        }
+        
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        #startScreen h1 {
+            font-size: 48px;
+            color: #e94560;
+            text-shadow: 0 0 30px rgba(233, 69, 96, 0.5);
+            margin-bottom: 20px;
+            animation: glow 2s ease-in-out infinite;
+        }
+        
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 30px rgba(233, 69, 96, 0.5); }
+            50% { text-shadow: 0 0 50px rgba(233, 69, 96, 0.8), 0 0 70px rgba(233, 69, 96, 0.4); }
+        }
+        
+        .start-btn {
+            background: transparent;
+            border: 3px solid #4ecca3;
+            color: #4ecca3;
+            padding: 20px 40px;
+            font-size: 24px;
+            font-family: 'Cinzel', serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 30px;
+        }
+        
+        .start-btn:hover {
+            background: #4ecca3;
+            color: #1a1a2e;
+            box-shadow: 0 0 30px rgba(78, 204, 163, 0.5);
+        }
+        
+        .game-info {
+            color: #888;
+            text-align: center;
+            max-width: 600px;
+            line-height: 1.8;
+            margin-top: 20px;
+        }
+        
+        #equipment {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin-top: 10px;
+        }
+        
+        .equip-slot {
+            aspect-ratio: 1;
+            background: #0f3460;
+            border: 2px solid #4a4a6a;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            position: relative;
+        }
+        
+        .equip-slot.weapon { border-color: #e94560; }
+        .equip-slot.armor { border-color: #4ecca3; }
+        .equip-slot.ring { border-color: #ffd700; }
+        
+        .equip-label {
+            position: absolute;
+            bottom: 2px;
+            font-size: 8px;
+            color: #888;
+        }
+        
+        #skillTree {
+            display: none;
+        }
+        
+        #skillTree.active {
+            display: block;
+        }
+        
+        .skill-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        
+        .skill {
+            background: #0f3460;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        
+        .skill.unlocked {
+            border-color: #4ecca3;
+            background: #1a4a4a;
+        }
+        
+        .skill:hover:not(.unlocked) {
+            border-color: #e94560;
+        }
+        
+        .skill-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .skill-name {
+            font-size: 10px;
+            color: #fff;
+        }
+        
+        .skill-points {
+            text-align: center;
+            color: #ffd700;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .tab-buttons {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            background: #0f3460;
+            border: none;
+            color: #fff;
+            padding: 8px;
+            cursor: pointer;
+            font-family: 'Cinzel', serif;
+            font-size: 11px;
+            transition: all 0.2s;
+        }
+        
+        .tab-btn.active {
+            background: #e94560;
+        }
+        
+        .tab-btn:hover {
+            background: #1a4a7a;
+        }
+        
+        #tabsContent > div {
+            display: none;
+        }
+        
+        #tabsContent > div.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="startScreen">
+        <h1>⚔️ REALM OF AETHELGARD ⚔️</h1>
+        <p class="game-info">
+            An epic RPG adventure awaits! Explore a vast world, battle monsters, 
+            complete quests, craft powerful items, and become a legend.
+            <br><br>
+            <span style="color: #4ecca3;">Features:</span><br>
+            • Open world exploration • Quest system • Inventory & Crafting<br>
+            • Skill trees • NPC interactions • Day/Night cycle • Boss battles
+        </p>
+        <button class="start-btn" onclick="startGame()">Enter the Realm</button>
+    </div>
+
+    <div id="gameContainer" style="display: none;">
+        <div id="canvasContainer">
+            <canvas id="gameCanvas" width="800" height="600"></canvas>
+            <div id="dialogue">
+                <div class="dialogue-speaker" id="speakerName">Villager</div>
+                <div class="dialogue-text" id="dialogueText">Welcome, traveler!</div>
+                <div class="dialogue-options" id="dialogueOptions"></div>
+            </div>
+            <div id="messageLog"></div>
+        </div>
+        
+        <div id="ui">
+            <div class="panel">
+                <h3>⚔️ Character</h3>
+                <div id="stats">
+                    <div class="stat">
+                        <div class="stat-label">Level</div>
+                        <div class="stat-value" id="level">1</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Gold</div>
+                        <div class="stat-value" style="color: #ffd700;" id="gold">0</div>
+                    </div>
+                </div>
+                <div class="bar-container">
+                    <div class="bar">
+                        <div class="bar-fill hp-fill" id="hpBar" style="width: 100%;">
+                            <span class="bar-text" id="hpText">100/100</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bar-container">
+                    <div class="bar">
+                        <div class="bar-fill mp-fill" id="mpBar" style="width: 100%;">
+                            <span class="bar-text" id="mpText">50/50</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bar-container">
+                    <div class="bar">
+                        <div class="bar-fill xp-fill" id="xpBar" style="width: 0%;">
+                            <span class="bar-text" id="xpText">0/100</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>🎒 Equipment</h3>
+                <div id="equipment">
+                    <div class="equip-slot weapon" id="equipWeapon" title="Weapon">⚔️<span class="equip-label">WPN</span></div>
+                    <div class="equip-slot armor" id="equipArmor" title="Armor">🛡️<span class="equip-label">AMR</span></div>
+                    <div class="equip-slot ring" id="equipRing" title="Ring">💍<span class="equip-label">RNG</span></div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="tab-buttons">
+                    <button class="tab-btn active" onclick="switchTab('inventory')">🎒 Inv</button>
+                    <button class="tab-btn" onclick="switchTab('crafting')">⚒️ Craft</button>
+                    <button class="tab-btn" onclick="switchTab('skills')">✨ Skills</button>
+                </div>
+                
+                <div id="tabsContent">
+                    <div id="inventoryTab" class="active">
+                        <div class="inventory-grid" id="inventoryGrid"></div>
+                    </div>
+                    
+                    <div id="craftingTab">
+                        <div class="craft-list" id="craftList"></div>
+                    </div>
+                    
+                    <div id="skillsTab">
+                        <div class="skill-points">Skill Points: <span id="skillPoints">0</span></div>
+                        <div class="skill-grid" id="skillGrid"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>📜 Quests</h3>
+                <div id="questLog"></div>
+            </div>
+
+            <div class="panel">
+                <h3>🗺️ World Map</h3>
+                <div id="minimap">
+                    <canvas id="minimapCanvas" width="150" height="150"></canvas>
+                </div>
+                <div class="controls-hint">
+                    <span>WASD</span> Move <span>SPACE</span> Attack <span>E</span> Interact<br>
+                    <span>I</span> Inventory <span>C</span> Craft <span>K</span> Skills <span>1-5</span> Items
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Engine
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimapCanvas = document.getElementById('minimapCanvas');
+        const minimapCtx = minimapCanvas.getContext('2d');
+        
+        // Game State
+        const game = {
+            active: false,
+            paused: false,
+            time: 0,
+            dayNightCycle: 0,
+            camera: { x: 0, y: 0 },
+            keys: {},
+            mouse: { x: 0, y: 0 },
+            worldSize: { width: 2400, height: 1800 },
+            entities: [],
+            particles: [],
+            projectiles: [],
+            items: [],
+            currentDialogue: null,
+            inCombat: false
+        };
+
+        // Item Database
+        const items = {
+            sword: { name: 'Iron Sword', icon: '⚔️', type: 'weapon', damage: 15, value: 50 },
+            axe: { name: 'Battle Axe', icon: '🪓', type: 'weapon', damage: 25, value: 100 },
+            armor: { name: 'Leather Armor', icon: '🛡️', type: 'armor', defense: 10, value: 75 },
+            ring: { name: 'Ring of Power', icon: '💍', type: 'ring', mana: 20, value: 200 },
+            potion: { name: 'Health Potion', icon: '🧪', type: 'consumable', heal: 50, value: 25 },
+            manaPotion: { name: 'Mana Potion', icon: '💧', type: 'consumable', mana: 30, value: 20 },
+            wood: { name: 'Wood', icon: '🪵', type: 'material', value: 5 },
+            stone: { name: 'Stone', icon: '🪨', type: 'material', value: 5 },
+            iron: { name: 'Iron Ore', icon: '⛏️', type: 'material', value: 15 },
+            gold: { name: 'Gold Coin', icon: '🪙', type: 'currency', value: 1 },
+            gem: { name: 'Magic Gem', icon: '💎', type: 'material', value: 100 },
+            herb: { name: 'Healing Herb', icon: '🌿', type: 'material', value: 10 }
+        };
+
+        // Crafting Recipes
+        const recipes = [
+            { name: 'Health Potion', icon: '🧪', ingredients: { herb: 2, gold: 10 }, result: 'potion' },
+            { name: 'Iron Sword', icon: '⚔️', ingredients: { iron: 3, wood: 2, gold: 20 }, result: 'sword' },
+            { name: 'Battle Axe', icon: '🪓', ingredients: { iron: 5, wood: 3, gold: 50 }, result: 'axe' },
+            { name: 'Leather Armor', icon: '🛡️', ingredients: { gold: 30 }, result: 'armor' }
+        ];
+
+        // Skills
+        const skillTree = [
+            { id: 'power', name: 'Power Strike', icon: '⚔️', desc: '+20% Damage', cost: 1 },
+            { id: 'defense', name: 'Iron Skin', icon: '🛡️', desc: '+15 Defense', cost: 1 },
+            { id: 'magic', name: 'Arcane Power', icon: '✨', desc: '+30 Mana', cost: 1 },
+            { id: 'speed', name: 'Swiftness', icon: '💨', desc: '+20% Speed', cost: 1 },
+            { id: 'crit', name: 'Critical Hit', icon: '🎯', desc: '+15% Crit', cost: 2 },
+            { id: 'regen', name: 'Regeneration', icon: '❤️', desc: 'HP Regen', cost: 2 }
+        ];
+
+        // Quests
+        const quests = [
+            { id: 1, title: 'First Blood', desc: 'Defeat 5 goblins', target: 'goblin', count: 5, reward: { gold: 100, xp: 50 }, completed: false },
+            { id: 2, title: 'Herb Gathering', desc: 'Collect 3 healing herbs', target: 'herb', count: 3, reward: { gold: 50, xp: 30 }, completed: false },
+            { id: 3, title: 'The Orc Menace', desc: 'Defeat the Orc Chieftain', target: 'orc_boss', count: 1, reward: { gold: 500, xp: 200 }, completed: false }
+        ];
+
+        // Player
+        const player = {
+            x: 1200,
+            y: 900,
+            width: 32,
+            height: 32,
+            speed: 4,
+            hp: 100,
+            maxHp: 100,
+            mp: 50,
+            maxMp: 50,
+            xp: 0,
+            maxXp: 100,
+            level: 1,
+            gold: 0,
+            skillPoints: 0,
+            skills: {},
+            equipment: { weapon: null, armor: null, ring: null },
+            inventory: [],
+            maxInventory: 25,
+            questProgress: {},
+            attackCooldown: 0,
+            direction: 'down',
+            frame: 0
+        };
+
+        // Initialize inventory
+        for (let i = 0; i < player.maxInventory; i++) {
+            player.inventory.push(null);
+        }
+
+        // Add starting items
+        player.inventory[0] = { id: 'potion', count: 3 };
+        player.inventory[1] = { id: 'sword', count: 1 };
+
+        // NPCs
+        const npcs = [
+            { x: 1100, y: 800, name: 'Elder Thomas', icon: '👴', dialogue: 'greeting', shop: false },
+            { x: 1300, y: 850, name: 'Merchant Gina', icon: '👩‍💼', dialogue: 'shop', shop: true },
+            { x: 1150, y: 1000, name: 'Blacksmith Garon', icon: '👨‍🔧', dialogue: 'craft', shop: false }
+        ];
+
+        // Enemies
+        const enemies = [];
+        const enemyTypes = {
+            goblin: { name: 'Goblin', icon: '👺', hp: 30, damage: 8, speed: 2, xp: 15, gold: 10 },
+            orc: { name: 'Orc', icon: '👹', hp: 60, damage: 15, speed: 1.5, xp: 30, gold: 25 },
+            skeleton: { name: 'Skeleton', icon: '💀', hp: 40, damage: 12, speed: 1.8, xp: 20, gold: 15 },
+            orc_boss: { name: 'Orc Chieftain', icon: '🐗', hp: 200, damage: 25, speed: 1.2, xp: 200, gold: 500, boss: true }
+        };
+
+        // World objects
+        const worldObjects = [];
+        
+        // Generate world
+        function generateWorld() {
+            // Add trees
+            for (let i = 0; i < 100; i++) {
+                worldObjects.push({
+                    x: Math.random() * game.worldSize.width,
+                    y: Math.random() * game.worldSize.height,
+                    type: 'tree',
+                    icon: '🌲',
+                    solid: true,
+                    resource: 'wood'
+                });
+            }
+            
+            // Add rocks
+            for (let i = 0; i < 50; i++) {
+                worldObjects.push({
+                    x: Math.random() * game.worldSize.width,
+                    y: Math.random() * game.worldSize.height,
+                    type: 'rock',
+                    icon: '🪨',
+                    solid: true,
+                    resource: 'stone'
+                });
+            }
+            
+            // Add iron deposits
+            for (let i = 0; i < 20; i++) {
+                worldObjects.push({
+                    x: Math.random() * game.worldSize.width,
+                    y: Math.random() * game.worldSize.height,
+                    type: 'iron',
+                    icon: '⛏️',
+                    solid: true,
+                    resource: 'iron'
+                });
+            }
+            
+            // Add herbs
+            for (let i = 0; i < 30; i++) {
+                worldObjects.push({
+                    x: Math.random() * game.worldSize.width,
+                    y: Math.random() * game.worldSize.height,
+                    type: 'herb',
+                    icon: '🌿',
+                    solid: false,
+                    resource: 'herb'
+                });
+            }
+            
+            // Spawn initial enemies
+            for (let i = 0; i < 15; i++) {
+                spawnEnemy('goblin');
+            }
+            for (let i = 0; i < 8; i++) {
+                spawnEnemy('orc');
+            }
+            for (let i = 0; i < 10; i++) {
+                spawnEnemy('skeleton');
+            }
+        }
+
+        function spawnEnemy(type) {
+            const x = Math.random() * game.worldSize.width;
+            const y = Math.random() * game.worldSize.height;
+            const template = enemyTypes[type];
+            enemies.push({
+                x, y,
+                type,
+                ...template,
+                maxHp: template.hp,
+                attackCooldown: 0,
+                direction: 'down',
+                frame: 0
+            });
+        }
+
+        // Input handling
+        window.addEventListener('keydown', (e) => {
+            game.keys[e.code] = true;
+            
+            if (e.code === 'KeyE') interact();
+            if (e.code === 'KeyI') switchTab('inventory');
+            if (e.code === 'KeyC') switchTab('crafting');
+            if (e.code === 'KeyK') switchTab('skills');
+            if (e.code === 'Space') playerAttack();
+            
+            // Quick item use
+            if (e.code >= 'Digit1' && e.code <= 'Digit5') {
+                const slot = parseInt(e.code[5]) - 1;
+                useItem(slot);
+            }
+            
+            if (e.code === 'Escape') {
+                if (game.currentDialogue) closeDialogue();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            game.keys[e.code] = false;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            game.mouse.x = e.clientX - rect.left;
+            game.mouse.y = e.clientY - rect.top;
+        });
+
+        // Combat
+        function playerAttack() {
+            if (player.attackCooldown > 0) return;
+            
+            const weapon = player.equipment.weapon ? items[player.equipment.weapon] : null;
+            const damage = weapon ? weapon.damage : 5;
+            const crit = player.skills.crit && Math.random() < 0.15;
+            const finalDamage = crit ? damage * 2 : damage;
+            
+            // Create projectile
+            const angle = Math.atan2(game.mouse.y - canvas.height/2, game.mouse.x - canvas.width/2);
+            game.projectiles.push({
+                x: player.x + player.width/2,
+                y: player.y + player.height/2,
+                vx: Math.cos(angle) * 8,
+                vy: Math.sin(angle) * 8,
+                damage: finalDamage,
+                owner: 'player',
+                color: crit ? '#ffd700' : '#fff',
+                life: 60
+            });
+            
+            player.attackCooldown = 20;
+            
+            // Screen shake
+            game.camera.x += (Math.random() - 0.5) * 5;
+            game.camera.y += (Math.random() - 0.5) * 5;
+        }
+
+        // Interaction
+        function interact() {
+            // Check NPCs
+            for (let npc of npcs) {
+                const dist = Math.hypot(player.x - npc.x, player.y - npc.y);
+                if (dist < 50) {
+                    startDialogue(npc);
+                    return;
+                }
+            }
+            
+            // Check objects
+            for (let obj of worldObjects) {
+                const dist = Math.hypot(player.x - obj.x, player.y - obj.y);
+                if (dist < 40 && obj.resource) {
+                    harvestResource(obj);
+                    return;
+                }
+            }
+        }
+
+        function harvestResource(obj) {
+            const amount = Math.floor(Math.random() * 3) + 1;
+            addItemToInventory(obj.resource, amount);
+            addMessage(`Gathered ${amount} ${items[obj.resource].name}`, 'loot');
+            
+            // Remove herb, keep others
+            if (obj.type === 'herb') {
+                worldObjects.splice(worldObjects.indexOf(obj), 1);
+                updateQuestProgress('herb', amount);
+            }
+            
+            // Respawn logic
+            setTimeout(() => {
+                if (obj.type === 'herb') {
+                    worldObjects.push({
+                        x: Math.random() * game.worldSize.width,
+                        y: Math.random() * game.worldSize.height,
+                        type: 'herb',
+                        icon: '🌿',
+                        solid: false,
+                        resource: 'herb'
+                    });
+                }
+            }, 30000);
+        }
+
+        // Dialogue System
+        function startDialogue(npc) {
+            game.currentDialogue = npc;
+            const dialogueEl = document.getElementById('dialogue');
+            document.getElementById('speakerName').textContent = npc.name;
+            
+            let text, options;
+            
+            if (npc.dialogue === 'greeting') {
+                text = 'Greetings, brave adventurer! The realm is in danger. Goblins and orcs roam the lands. Can you help us?';
+                options = [
+                    { text: 'I will help!', action: () => { closeDialogue(); addMessage('Quest updated: Defeat enemies', 'loot'); } },
+                    { text: 'Not now', action: closeDialogue }
+                ];
+            } else if (npc.dialogue === 'shop') {
+                text = 'Welcome to my shop! I buy and sell goods. What do you need?';
+                options = [
+                    { text: 'Buy Potion (25g)', action: () => { if (player.gold >= 25) { player.gold -= 25; addItemToInventory('potion', 1); updateUI(); addMessage('Bought Health Potion', 'loot'); } else { addMessage('Not enough gold!', 'error'); } } },
+                    { text: 'Sell Items', action: () => { sellAllItems(); closeDialogue(); } },
+                    { text: 'Goodbye', action: closeDialogue }
+                ];
+            } else if (npc.dialogue === 'craft') {
+                text = 'I can forge weapons and armor. Bring me materials!';
+                options = [
+                    { text: 'Open Crafting', action: () => { closeDialogue(); switchTab('crafting'); } },
+                    { text: 'Goodbye', action: closeDialogue }
+                ];
+            }
+            
+            document.getElementById('dialogueText').textContent = text;
+            const optionsEl = document.getElementById('dialogueOptions');
+            optionsEl.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'dialogue-btn';
+                btn.textContent = opt.text;
+                btn.onclick = opt.action;
+                optionsEl.appendChild(btn);
+            });
+            
+            dialogueEl.classList.add('active');
+        }
+
+        function closeDialogue() {
+            document.getElementById('dialogue').classList.remove('active');
+            game.currentDialogue = null;
+        }
+
+        // Inventory System
+        function addItemToInventory(itemId, count) {
+            const existing = player.inventory.find(i => i && i.id === itemId);
+            if (existing && items[itemId].type !== 'weapon' && items[itemId].type !== 'armor' && items[itemId].type !== 'ring') {
+                existing.count += count;
+            } else {
+                const emptySlot = player.inventory.findIndex(i => i === null);
+                if (emptySlot !== -1) {
+                    player.inventory[emptySlot] = { id: itemId, count: count };
+                } else {
+                    addMessage('Inventory full!', 'error');
+                    // Drop item
+                    game.items.push({
+                        x: player.x,
+                        y: player.y,
+                        id: itemId,
+                        count: count,
+                        life: 300
+                    });
+                }
+            }
+            updateInventoryUI();
+        }
+
+        function useItem(slotIndex) {
+            const item = player.inventory[slotIndex];
+            if (!item) return;
+            
+            const itemData = items[item.id];
+            
+            if (itemData.type === 'consumable') {
+                if (itemData.heal) {
+                    player.hp = Math.min(player.maxHp, player.hp + itemData.heal);
+                    addMessage(`Restored ${itemData.heal} HP`, 'loot');
+                }
+                if (itemData.mana) {
+                    player.mp = Math.min(player.maxMp, player.mp + itemData.mana);
+                    addMessage(`Restored ${itemData.mana} MP`, 'loot');
+                }
+                item.count--;
+                if (item.count <= 0) player.inventory[slotIndex] = null;
+            } else if (itemData.type === 'weapon') {
+                if (player.equipment.weapon) {
+                    addItemToInventory(player.equipment.weapon, 1);
+                }
+                player.equipment.weapon = item.id;
+                item.count--;
+                if (item.count <= 0) player.inventory[slotIndex] = null;
+                addMessage(`Equipped ${itemData.name}`, 'loot');
+            } else if (itemData.type === 'armor') {
+                if (player.equipment.armor) {
+                    addItemToInventory(player.equipment.armor, 1);
+                }
+                player.equipment.armor = item.id;
+                item.count--;
+                if (item.count <= 0) player.inventory[slotIndex] = null;
+                player.maxHp += itemData.defense;
+                player.hp += itemData.defense;
+                addMessage(`Equipped ${itemData.name}`, 'loot');
+            }
+            
+            updateUI();
+            updateInventoryUI();
+        }
+
+        function sellAllItems() {
+            let total = 0;
+            player.inventory.forEach((item, index) => {
+                if (item && items[item.id].type === 'material') {
+                    total += items[item.id].value * item.count;
+                    player.inventory[index] = null;
+                }
+            });
+            player.gold += total;
+            updateUI();
+            updateInventoryUI();
+            addMessage(`Sold items for ${total} gold`, 'loot');
+        }
+
+        // Crafting System
+        function craftItem(recipe) {
+            // Check ingredients
+            for (let [ing, amount] of Object.entries(recipe.ingredients)) {
+                const has = player.inventory.filter(i => i && i.id === ing).reduce((sum, i) => sum + i.count, 0);
+                if (has < amount) {
+                    addMessage(`Missing ${items[ing].name}`, 'error');
+                    return;
+                }
+            }
+            
+            // Consume ingredients
+            for (let [ing, amount] of Object.entries(recipe.ingredients)) {
+                let remaining = amount;
+                player.inventory.forEach((item, index) => {
+                    if (item && item.id === ing && remaining > 0) {
+                        const consume = Math.min(item.count, remaining);
+                        item.count -= consume;
+                        remaining -= consume;
+                        if (item.count <= 0) player.inventory[index] = null;
+                    }
+                });
+            }
+            
+            addItemToInventory(recipe.result, 1);
+            addMessage(`Crafted ${recipe.name}`, 'loot');
+            updateCraftingUI();
+            updateInventoryUI();
+        }
+
+        // Skill System
+        function unlockSkill(skillId) {
+            const skill = skillTree.find(s => s.id === skillId);
+            if (player.skillPoints >= skill.cost && !player.skills[skillId]) {
+                player.skillPoints -= skill.cost;
+                player.skills[skillId] = true;
+                
+                // Apply effects
+                if (skillId === 'power') player.damageMult = 1.2;
+                if (skillId === 'defense') player.maxHp += 15;
+                if (skillId === 'magic') { player.maxMp += 30; player.mp += 30; }
+                if (skillId === 'speed') player.speed *= 1.2;
+                
+                updateUI();
+                updateSkillUI();
+                addMessage(`Unlocked ${skill.name}`, 'loot');
+            }
+        }
+
+        // Quest System
+        function updateQuestProgress(target, amount) {
+            quests.forEach(quest => {
+                if (!quest.completed && quest.target === target) {
+                    player.questProgress[quest.id] = (player.questProgress[quest.id] || 0) + amount;
+                    if (player.questProgress[quest.id] >= quest.count) {
+                        completeQuest(quest);
+                    }
+                }
+            });
+            updateQuestUI();
+        }
+
+        function completeQuest(quest) {
+            quest.completed = true;
+            player.gold += quest.reward.gold;
+            addXP(quest.reward.xp);
+            addMessage(`Quest Complete: ${quest.title}! +${quest.reward.gold}g +${quest.reward.xp}xp`, 'loot');
+            updateQuestUI();
+        }
+
+        function addXP(amount) {
+            player.xp += amount;
+            if (player.xp >= player.maxXp) {
+                player.level++;
+                player.skillPoints++;
+                player.xp -= player.maxXp;
+                player.maxXp = Math.floor(player.maxXp * 1.5);
+                player.maxHp += 10;
+                player.hp = player.maxHp;
+                player.maxMp += 5;
+                player.mp = player.maxMp;
+                addMessage(`Level Up! You are now level ${player.level}`, 'loot');
+            }
+            updateUI();
+        }
+
+        // UI Updates
+        function updateUI() {
+            document.getElementById('level').textContent = player.level;
+            document.getElementById('gold').textContent = player.gold;
+            document.getElementById('skillPoints').textContent = player.skillPoints;
+            
+            document.getElementById('hpBar').style.width = (player.hp / player.maxHp * 100) + '%';
+            document.getElementById('hpText').textContent = `${Math.floor(player.hp)}/${player.maxHp}`;
+            
+            document.getElementById('mpBar').style.width = (player.mp / player.maxMp * 100) + '%';
+            document.getElementById('mpText').textContent = `${Math.floor(player.mp)}/${player.maxMp}`;
+            
+            document.getElementById('xpBar').style.width = (player.xp / player.maxXp * 100) + '%';
+            document.getElementById('xpText').textContent = `${player.xp}/${player.maxXp}`;
+            
+            // Equipment
+            document.getElementById('equipWeapon').textContent = player.equipment.weapon ? items[player.equipment.weapon].icon : '⚔️';
+            document.getElementById('equipArmor').textContent = player.equipment.armor ? items[player.equipment.armor].icon : '🛡️';
+            document.getElementById('equipRing').textContent = player.equipment.ring ? items[player.equipment.ring].icon : '💍';
+        }
+
+        function updateInventoryUI() {
+            const grid = document.getElementById('inventoryGrid');
+            grid.innerHTML = '';
+            player.inventory.forEach((item, index) => {
+                const slot = document.createElement('div');
+                slot.className = 'inv-slot';
+                if (item) {
+                    slot.textContent = items[item.id].icon;
+                    if (item.count > 1) {
+                        const count = document.createElement('span');
+                        count.className = 'item-count';
+                        count.textContent = item.count;
+                        slot.appendChild(count);
+                    }
+                    slot.title = items[item.id].name;
+                    slot.onclick = () => useItem(index);
+                }
+                grid.appendChild(slot);
+            });
+        }
+
+        function updateQuestUI() {
+            const log = document.getElementById('questLog');
+            log.innerHTML = '';
+            quests.forEach(quest => {
+                const div = document.createElement('div');
+                div.className = 'quest' + (quest.completed ? ' completed' : '');
+                const progress = player.questProgress[quest.id] || 0;
+                div.innerHTML = `
+                    <div class="quest-title">${quest.title}</div>
+                    <div class="quest-desc">${quest.desc} (${Math.min(progress, quest.count)}/${quest.count})</div>
+                `;
+                log.appendChild(div);
+            });
+        }
+
+        function updateCraftingUI() {
+            const list = document.getElementById('craftList');
+            list.innerHTML = '';
+            recipes.forEach(recipe => {
+                const div = document.createElement('div');
+                div.className = 'craft-item';
+                
+                // Check if can craft
+                let canCraft = true;
+                for (let [ing, amount] of Object.entries(recipe.ingredients)) {
+                    const has = player.inventory.filter(i => i && i.id === ing).reduce((sum, i) => sum + i.count, 0);
+                    if (has < amount) canCraft = false;
+                }
+                if (canCraft) div.classList.add('can-craft');
+                
+                div.innerHTML = `
+                    <span>${recipe.icon} ${recipe.name}</span>
+                    <span style="font-size: 10px; color: #888;">
+                        ${Object.entries(recipe.ingredients).map(([k,v]) => `${v} ${items[k].icon}`).join(' ')}
+                    </span>
+                `;
+                div.onclick = () => craftItem(recipe);
+                list.appendChild(div);
+            });
+        }
+
+        function updateSkillUI() {
+            const grid = document.getElementById('skillGrid');
+            grid.innerHTML = '';
+            skillTree.forEach(skill => {
+                const div = document.createElement('div');
+                div.className = 'skill' + (player.skills[skill.id] ? ' unlocked' : '');
+                div.innerHTML = `
+                    <div class="skill-icon">${skill.icon}</div>
+                    <div class="skill-name">${skill.name}</div>
+                    <div style="font-size: 9px; color: #888;">${skill.desc}</div>
+                    <div style="font-size: 10px; color: #ffd700; margin-top: 5px;">${skill.cost} pt</div>
+                `;
+                div.onclick = () => unlockSkill(skill.id);
+                grid.appendChild(div);
+            });
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#tabsContent > div').forEach(d => d.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+            
+            if (tab === 'crafting') updateCraftingUI();
+            if (tab === 'skills') updateSkillUI();
+        }
+
+        function addMessage(text, type = '') {
+            const log = document.getElementById('messageLog');
+            const msg = document.createElement('div');
+            msg.className = 'message ' + type;
+            msg.textContent = text;
+            log.appendChild(msg);
+            setTimeout(() => msg.remove(), 5000);
+        }
+
+        // Game Loop
+        function update() {
+            if (!game.active || game.paused || game.currentDialogue) return;
+            
+            game.time++;
+            game.dayNightCycle = (game.time / 3600) % 1; // 1 minute = full day
+            
+            // Player movement
+            let dx = 0, dy = 0;
+            if (game.keys['KeyW'] || game.keys['ArrowUp']) { dy = -1; player.direction = 'up'; }
+            if (game.keys['KeyS'] || game.keys['ArrowDown']) { dy = 1; player.direction = 'down'; }
+            if (game.keys['KeyA'] || game.keys['ArrowLeft']) { dx = -1; player.direction = 'left'; }
+            if (game.keys['KeyD'] || game.keys['ArrowRight']) { dx = 1; player.direction = 'right'; }
+            
+            if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy);
+                dx /= len; dy /= len;
+                player.x += dx * player.speed;
+                player.y += dy * player.speed;
+                player.frame++;
+            }
+            
+            // Boundary check
+            player.x = Math.max(0, Math.min(game.worldSize.width - player.width, player.x));
+            player.y = Math.max(0, Math.min(game.worldSize.height - player.height, player.y));
+            
+            // Collision with objects
+            worldObjects.forEach(obj => {
+                if (obj.solid && Math.hypot(player.x - obj.x, player.y - obj.y) < 30) {
+                    player.x -= dx * player.speed;
+                    player.y -= dy * player.speed;
+                }
+            });
+            
+            // Update camera
+            game.camera.x = player.x - canvas.width / 2;
+            game.camera.y = player.y - canvas.height / 2;
+            
+            // Attack cooldown
+            if (player.attackCooldown > 0) player.attackCooldown--;
+            
+            // Mana regen
+            if (game.time % 60 === 0 && player.mp < player.maxMp) {
+                player.mp += player.skills.regen ? 2 : 1;
+                updateUI();
+            }
+            
+            // HP regen skill
+            if (player.skills.regen && game.time % 120 === 0 && player.hp < player.maxHp) {
+                player.hp += 1;
+                updateUI();
+            }
+            
+            // Update projectiles
+            game.projectiles = game.projectiles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                
+                // Check collisions
+                if (p.owner === 'player') {
+                    for (let enemy of enemies) {
+                        if (Math.hypot(p.x - (enemy.x + 16), p.y - (enemy.y + 16)) < 20) {
+                            enemy.hp -= p.damage;
+                            
+                            // Hit effect
+                            for (let i = 0; i < 5; i++) {
+                                game.particles.push({
+                                    x: p.x, y: p.y,
+                                    vx: (Math.random() - 0.5) * 5,
+                                    vy: (Math.random() - 0.5) * 5,
+                                    life: 20,
+                                    color: '#ff0000',
+                                    size: 3
+                                });
+                            }
+                            
+                            if (enemy.hp <= 0) {
+                                killEnemy(enemy);
+                            }
+                            return false;
+                        }
+                    }
+                } else {
+                    if (Math.hypot(p.x - (player.x + 16), p.y - (player.y + 16)) < 20) {
+                        player.hp -= p.damage;
+                        updateUI();
+                        if (player.hp <= 0) respawn();
+                        return false;
+                    }
+                }
+                
+                return p.life > 0;
+            });
+            
+            // Update enemies
+            enemies.forEach(enemy => {
+                const dist = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+                
+                if (dist < 300) {
+                    // Chase player
+                    const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+                    enemy.x += Math.cos(angle) * enemy.speed;
+                    enemy.y += Math.sin(angle) * enemy.speed;
+                    enemy.frame++;
+                    
+                    // Attack
+                    if (dist < 40 && enemy.attackCooldown <= 0) {
+                        player.hp -= enemy.damage;
+                        updateUI();
+                        enemy.attackCooldown = 60;
+                        if (player.hp <= 0) respawn();
+                    }
+                }
+                
+                if (enemy.attackCooldown > 0) enemy.attackCooldown--;
+            });
+            
+            // Spawn new enemies periodically
+            if (game.time % 600 === 0) {
+                spawnEnemy(Math.random() < 0.7 ? 'goblin' : 'orc');
+            }
+            
+            // Update items
+            game.items = game.items.filter(item => {
+                item.life--;
+                // Magnet effect
+                const dist = Math.hypot(player.x - item.x, player.y - item.y);
+                if (dist < 100) {
+                    item.x += (player.x - item.x) * 0.1;
+                    item.y += (player.y - item.y) * 0.1;
+                }
+                if (dist < 30) {
+                    addItemToInventory(item.id, item.count);
+                    return false;
+                }
+                return item.life > 0;
+            });
+            
+            // Update particles
+            game.particles = game.particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                p.vx *= 0.95;
+                p.vy *= 0.95;
+                return p.life > 0;
+            });
+            
+            // Camera shake decay
+            game.camera.x += (Math.random() - 0.5) * game.shake;
+            game.camera.y += (Math.random() - 0.5) * game.shake;
+            game.shake *= 0.9;
+        }
+
+        function killEnemy(enemy) {
+            // Drops
+            const goldDrop = Math.floor(Math.random() * enemy.gold) + 1;
+            game.items.push({
+                x: enemy.x,
+                y: enemy.y,
+                id: 'gold',
+                count: goldDrop,
+                life: 600
+            });
+            
+            if (Math.random() < 0.3) {
+                game.items.push({
+                    x: enemy.x,
+                    y: enemy.y,
+                    id: Math.random() < 0.5 ? 'potion' : 'manaPotion',
+                    count: 1,
+                    life: 600
+                });
+            }
+            
+            // Death particles
+            for (let i = 0; i < 10; i++) {
+                game.particles.push({
+                    x: enemy.x + 16,
+                    y: enemy.y + 16,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    life: 30,
+                    color: '#ff6600',
+                    size: 4
+                });
+            }
+            
+            addXP(enemy.xp);
+            updateQuestProgress(enemy.type, 1);
+            
+            enemies.splice(enemies.indexOf(enemy), 1);
+            
+            // Spawn boss quest enemy
+            if (enemy.type === 'orc' && !enemies.some(e => e.type === 'orc_boss') && Math.random() < 0.1) {
+                spawnEnemy('orc_boss');
+                addMessage('A powerful enemy has appeared!', 'error');
+            }
+        }
+
+        function respawn() {
+            player.hp = player.maxHp;
+            player.x = 1200;
+            player.y = 900;
+            player.gold = Math.floor(player.gold * 0.9);
+            addMessage('You died! Lost some gold.', 'error');
+            updateUI();
+        }
+
+        function draw() {
+            // Clear
+            ctx.fillStyle = '#0a0a0f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Day/night overlay
+            const darkness = Math.sin(game.dayNightCycle * Math.PI * 2) * 0.5 + 0.5;
+            const isNight = darkness > 0.5;
+            
+            ctx.save();
+            ctx.translate(-game.camera.x, -game.camera.y);
+            
+            // Draw grid/ground
+            ctx.strokeStyle = '#1a1a2e';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < game.worldSize.width; x += 100) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, game.worldSize.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < game.worldSize.height; y += 100) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(game.worldSize.width, y);
+                ctx.stroke();
+            }
+            
+            // Draw world objects
+            worldObjects.forEach(obj => {
+                if (obj.x > game.camera.x - 50 && obj.x < game.camera.x + canvas.width + 50 &&
+                    obj.y > game.camera.y - 50 && obj.y < game.camera.y + canvas.height + 50) {
+                    ctx.font = '24px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(obj.icon, obj.x, obj.y);
+                }
+            });
+            
+            // Draw items
+            game.items.forEach(item => {
+                ctx.font = '20px Arial';
+                ctx.textAlign = 'center';
+                ctx.globalAlpha = 0.7 + Math.sin(game.time * 0.1) * 0.3;
+                ctx.fillText(items[item.id].icon, item.x, item.y);
+                ctx.globalAlpha = 1;
+            });
+            
+            // Draw enemies
+            enemies.forEach(enemy => {
+                ctx.font = '28px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(enemy.icon, enemy.x + 16, enemy.y + 24);
+                
+                // Health bar
+                ctx.fillStyle = '#333';
+                ctx.fillRect(enemy.x, enemy.y - 10, 32, 4);
+                ctx.fillStyle = '#e94560';
+                ctx.fillRect(enemy.x, enemy.y - 10, 32 * (enemy.hp / enemy.maxHp), 4);
+            });
+            
+            // Draw NPCs
+            npcs.forEach(npc => {
+                ctx.font = '28px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(npc.icon, npc.x, npc.y);
+                
+                // Name tag
+                ctx.fillStyle = '#fff';
+                ctx.font = '10px Arial';
+                ctx.fillText(npc.name, npc.x, npc.y - 20);
+            });
+            
+            // Draw player
+            ctx.font = '28px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('🧙', player.x + 16, player.y + 28);
+            
+            // Draw projectiles
+            game.projectiles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            // Draw particles
+            game.particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / 30;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+            
+            ctx.restore();
+            
+            // Lighting overlay for night
+            if (isNight) {
+                ctx.fillStyle = `rgba(0, 0, 20, ${darkness * 0.7})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Torch light around player
+                const gradient = ctx.createRadialGradient(
+                    canvas.width/2, canvas.height/2, 50,
+                    canvas.width/2, canvas.height/2, 200
+                );
+                gradient.addColorStop(0, 'rgba(255, 200, 100, 0.3)');
+                gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            
+            // Minimap
+            minimapCtx.fillStyle = '#0a0a0f';
+            minimapCtx.fillRect(0, 0, 150, 150);
+            
+            const scaleX = 150 / game.worldSize.width;
+            const scaleY = 150 / game.worldSize.height;
+            
+            // Draw objects on minimap
+            minimapCtx.fillStyle = '#2a4a2a';
+            worldObjects.forEach(obj => {
+                minimapCtx.fillRect(obj.x * scaleX, obj.y * scaleY, 2, 2);
+            });
+            
+            // Draw enemies
+            minimapCtx.fillStyle = '#e94560';
+            enemies.forEach(enemy => {
+                minimapCtx.fillRect(enemy.x * scaleX, enemy.y * scaleY, 3, 3);
+            });
+            
+            // Draw player
+            minimapCtx.fillStyle = '#4ecca3';
+            minimapCtx.fillRect(player.x * scaleX, player.y * scaleY, 4, 4);
+            
+            // Draw viewport rect
+            minimapCtx.strokeStyle = '#fff';
+            minimapCtx.strokeRect(
+                game.camera.x * scaleX,
+                game.camera.y * scaleY,
+                canvas.width * scaleX,
+                canvas.height * scaleY
+            );
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'flex';
+            
+            generateWorld();
+            updateUI();
+            updateInventoryUI();
+            updateQuestUI();
+            
+            game.active = true;
+            gameLoop();
+            
+            addMessage('Welcome to Aethelgard! Use WASD to move.', 'loot');
+        }
+    </script>
+</body>
+</html>
